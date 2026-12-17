@@ -1,0 +1,46 @@
+<div class="product-order-view">
+    @if (currentOrder$ | async; as order) {
+        @if (errorMessage) {
+            <p>{{ errorMessage }}</p>
+        }
+        <h2>Order Details - ID: {{order.id}}</h2>
+        <p>Status: {{order.status}}</p>
+        <p>Total Price: {{order.totalPrice | currency:'BRL'}}</p>
+
+        <button 
+            type="button" (click)="closeOrder(order.id)" 
+            [disabled]="order.status === orderStatus.Closed || order.products.length === 0">
+            Close Order
+        </button>
+
+        @if (order.status !== orderStatus.Closed) {
+            <div>
+                <input #nameInput type="text" placeholder="Nome do produto" />
+                <input #descInput type="text" placeholder="Descrição (máx. 50)" maxlength="50" />
+                <input #priceInput type="number" step="0.01" min="0" placeholder="Preço" />
+
+                <button
+                type="button"
+                (click)="addProductToOrder(order.id, nameInput.value, descInput.value, priceInput.valueAsNumber)">
+                Adicionar Produto
+                </button>
+            </div>
+        }
+        <ul>
+            @for (product of order.products; track product.id) {
+                <li>
+                <span>{{ product.name }} — {{ product.description }} ({{ product.price | currency:'BRL' }})</span>
+                <button
+                    type="button"
+                    (click)="removeProductFromOrder(order.id, product.id)"
+                    [disabled]="order.status === orderStatus.Closed">
+                    Remover
+                </button>
+                </li>
+            } @empty {
+                <li>Nenhum produto adicionado a este pedido.</li>
+            }
+        </ul>
+    }
+    <a [routerLink]="['/product-orders']">Back to Orders List</a>
+</div>

@@ -1,1 +1,34 @@
-<p>product-order-list-component works!</p>
+<div class="product-order-list">
+    <section>
+        <h2>Product Orders</h2>
+        <button type="button" (click)="createOrder()">New Order</button>
+        <label>
+            Status:
+            <select #statusFilter (change)="onFilterChange(statusFilter.value)">
+                <option value="">All</option>
+                <option [value]="orderStatus.Open">Open</option>
+                <option [value]="orderStatus.Closed">Closed</option>
+            </select>
+        </label>
+    </section>
+    <div>  
+        @if (errorMessage) {
+            <p>{{ errorMessage }}</p>
+        }
+    </div>
+    <div>
+        @if (order$ | async; as orders) {
+            <ul>
+                @for (order of orders; track order.id) {
+                    <li>
+                        {{order.id}} - {{order.status}} - {{order.products.length}} item(s) - {{order.totalPrice | currency:'BRL'}}
+                        <a [routerLink]="['/product-orders', order.id]">- View Details</a>
+                    </li>
+                }
+                @empty {
+                    <li>No orders found.</li>
+                }
+            </ul>
+        }
+    </div>
+</div>
