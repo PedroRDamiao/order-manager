@@ -3,6 +3,7 @@ import { BehaviorSubject, map, Observable, of, throwError } from 'rxjs';
 import { ProductOrder } from '../../models/product-order.model';
 import { Product } from '../../models/product.model';
 import { OrderStatus } from '../../models/order-status.enum';
+import { ProductDTO } from '../../models/data-transfer-objects/Product-dto';
 
 @Injectable({ providedIn: 'root' })
 export class ProductOrderService {
@@ -10,8 +11,8 @@ export class ProductOrderService {
     private readonly orderSubject: BehaviorSubject<ProductOrder[]> = new BehaviorSubject<ProductOrder[]>([]);
     public readonly orders$: Observable<ProductOrder[]> = this.orderSubject.asObservable();
 
-    getOrders(status: OrderStatus): Observable<ProductOrder[]> {
-        return this.orders$.pipe(map(o => o.filter(order => order.status === status)));
+    getOrders(status?: OrderStatus | ''): Observable<ProductOrder[]> {
+        return this.orders$.pipe(map(o => o.filter(order => !status || order.status === status)));
     }
 
     getOrderById(id: number): Observable<ProductOrder> {
@@ -39,12 +40,15 @@ export class ProductOrderService {
         return of(newOrder);
     }
 
-    addProductToOrder(orderId: number, product: Product): Observable<ProductOrder> {
+    addProductToOrder(orderId: number, product: ProductDTO): Observable<ProductOrder> {
         if (product.description.trim().length > this.descriptionMaxLength) {
             return throwError(() => new Error(`Product description exceeds maximum length of ${this.descriptionMaxLength} characters.`));
         }
         if (product.description.trim().length === 0) {
             return throwError(() => new Error(`Product description cannot be empty.`));
+        }
+        if (product.name.trim().length === 0) {
+            return throwError(() => new Error(`Product name cannot be empty.`));
         }
         const order = this.orderSubject.value.find(o => o.id === orderId);
         if (!order) {
@@ -53,7 +57,13 @@ export class ProductOrderService {
         if (order.status === OrderStatus.Closed) {
             return throwError(() => new Error(`Cannot add product to a closed order.`));
         }
-        const updatedProducts = [...order.products, product];
+        const productModel: Product = {
+            id: order.products.length > 0 ? Math.max(...order.products.map(p => p.id)) + 1 : 1,
+            name: product.name,
+            description: product.description,
+            price: product.price,
+        }
+        const updatedProducts = [...order.products, productModel];
         const updatedTotalPrice = updatedProducts.reduce((total, p) => total + p.price, 0);
         const updatedOrder = { ...order, products: updatedProducts, totalPrice: updatedTotalPrice };
         const updatedOrders = this.orderSubject.value.map(o => o.id === order.id ? updatedOrder : o);
